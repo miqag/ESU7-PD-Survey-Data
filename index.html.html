@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESU 7 PD Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@300;400;500;600;700;800&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --primary: #00355F; --primary-dark: #002544; --accent: #00A5C7;
+  --bg: #F0EFEB; --card: #FFFFFF; --text: #222222; --muted: #4A4A4A; --border: #d8d6cf;
+  --red: #C21943; --green: #3F8A6A; --moss: #8FB09D; --yellow: #FFE47A;
+  --tangerine: #F26C4C; --charcoal: #4A4A4A; --pink: #FFDCC9;
+  --sa: #3F8A6A; --a: #8FB09D; --ssa: #FFE47A; --ssd: #F26C4C; --d: #C21943; --sd: #4A4A4A;
+}
+body { font-family: 'Libre Franklin', -apple-system, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh; }
+.hero { background: linear-gradient(135deg, #00355F 0%, #00A5C7 60%, #3F8A6A 100%); background-size: 200% 200%; animation: gradientShift 14s ease infinite; color: white; padding: 56px 40px 80px; position: relative; overflow: hidden; }
+@keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+.hero::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.08) 1px, transparent 1px); background-size: 40px 40px; animation: drift 30s linear infinite; opacity: 0.5; }
+@keyframes drift { 0% { transform: translate(0,0); } 100% { transform: translate(40px,40px); } }
+.hero-content { position: relative; z-index: 2; max-width: 1400px; margin: 0 auto; }
+.hero h1 { font-family: 'DM Serif Display', Georgia, serif; font-size: 48px; font-weight: 400; margin-bottom: 8px; line-height: 1.1; }
+.hero p.sub { font-size: 18px; opacity: 0.95; margin-bottom: 4px; }
+.hero p.meta { font-size: 14px; opacity: 0.85; font-weight: 300; }
+.hero .decor { position: absolute; top: 24px; right: 40px; opacity: 0.85; z-index: 1; }
+.container { max-width: 1400px; margin: -50px auto 60px; padding: 0 24px; position: relative; z-index: 2; }
+.filters { background: var(--card); border-radius: 16px; padding: 20px 24px; box-shadow: 0 10px 40px rgba(0,53,95,0.10); display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-bottom: 24px; }
+.filter-group { display: flex; flex-direction: column; gap: 6px; }
+.filter-group label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.filter-group select { border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 14px; font-family: inherit; font-size: 14px; background: white; cursor: pointer; min-width: 160px; color: var(--text); }
+.filter-group select:hover { border-color: var(--primary); }
+.btn { background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; border: none; border-radius: 10px; padding: 11px 22px; font-family: inherit; font-weight: 600; font-size: 14px; cursor: pointer; margin-left: auto; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,53,95,0.35); }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
+.kpi { background: var(--card); border-radius: 16px; padding: 22px 20px; box-shadow: 0 4px 16px rgba(0,53,95,0.07); position: relative; overflow: hidden; transition: transform 0.25s; }
+.kpi:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(0,53,95,0.13); }
+.kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--primary), var(--red)); }
+.kpi .label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.kpi .value { font-family: 'DM Serif Display', Georgia, serif; font-size: 36px; color: var(--primary); line-height: 1.05; }
+.kpi .sub2 { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tabs { background: var(--card); border-radius: 16px; padding: 6px; display: flex; gap: 4px; margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,53,95,0.07); position: sticky; top: 16px; z-index: 10; }
+.tab { flex: 1; padding: 12px 16px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 14px; text-align: center; color: var(--muted); border: none; background: transparent; font-family: inherit; }
+.tab:hover { background: rgba(0,53,95,0.06); color: var(--primary); }
+.tab.active { background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; box-shadow: 0 4px 14px rgba(0,53,95,0.35); }
+.panel { display: none; animation: fadeIn 0.4s ease; }
+.panel.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.card { background: var(--card); border-radius: 16px; padding: 24px; box-shadow: 0 4px 16px rgba(0,53,95,0.07); margin-bottom: 20px; }
+.card h3 { font-weight: 700; margin-bottom: 16px; color: var(--primary); }
+.card h3 .sub { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 8px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.chart-wrap { position: relative; height: 360px; }
+.chart-wrap.tall { height: 480px; }
+.chart-wrap.xtall { height: 560px; }
+.chart-wrap.medium { height: 380px; }
+.chart-caption { font-size: 12px; color: var(--muted); margin-top: 10px; font-style: italic; }
+.chart-caption b { color: var(--primary); font-style: normal; }
+.insights { background: linear-gradient(135deg, rgba(255,228,122,0.25), rgba(255,220,201,0.30)); border-left: 4px solid var(--red); padding: 20px 24px; border-radius: 12px; }
+.insights h4 { font-size: 14px; color: var(--primary); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; }
+.insights ul { list-style: none; }
+.insights li { padding: 8px 0 8px 28px; position: relative; font-size: 14px; line-height: 1.5; }
+.insights li::before { content: '\25C6'; position: absolute; left: 8px; color: var(--red); }
+.day-card { background: var(--card); border-radius: 16px; padding: 20px; box-shadow: 0 4px 16px rgba(0,53,95,0.07); border-top: 5px solid var(--red); }
+.day-card .day-num { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.day-card .day-date { font-family: 'DM Serif Display', Georgia, serif; font-size: 24px; margin: 4px 0 16px; color: var(--primary); }
+.day-card .day-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.day-card .stat-box { background: var(--bg); padding: 12px; border-radius: 10px; text-align: center; }
+.day-card .stat-box .v { font-family: 'DM Serif Display', Georgia, serif; font-size: 26px; color: var(--primary); }
+.day-card .stat-box .l { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; font-weight: 600; }
+.movers-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+.mover { background: var(--card); border-radius: 14px; padding: 18px 20px; box-shadow: 0 4px 16px rgba(0,53,95,0.07); border-left: 4px solid var(--accent); transition: transform 0.25s; }
+.mover:hover { transform: translateY(-3px); }
+.mover.up { border-left-color: var(--green); }
+.mover.down { border-left-color: var(--red); }
+.mover .rank { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+.mover .q { font-weight: 700; font-size: 14px; color: var(--primary); margin: 6px 0 10px; line-height: 1.3; }
+.mover .d { font-family: 'DM Serif Display', Georgia, serif; font-size: 28px; color: var(--primary); display:flex; align-items:center; gap: 8px; }
+.mover .d .arrow.up { color: var(--green); font-family: 'Libre Franklin'; font-weight: 800; }
+.mover .d .arrow.down { color: var(--red); font-family: 'Libre Franklin'; font-weight: 800; }
+.mover .d .arrow.flat { color: var(--muted); font-family: 'Libre Franklin'; font-weight: 800; }
+.mover .ctx { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.day-synth { background: var(--card); border-radius: 16px; padding: 26px 28px; box-shadow: 0 4px 16px rgba(0,53,95,0.07); border-top: 4px solid var(--accent); margin-bottom: 20px; }
+.day-synth .ribbon { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px; }
+.day-synth h3.synth-h { font-family: 'DM Serif Display', Georgia, serif; font-size: 24px; font-weight: 400; color: var(--primary); margin-bottom: 14px; }
+.day-synth .narrative { font-size: 14.5px; line-height: 1.65; margin-bottom: 22px; }
+.day-synth .narrative b { color: var(--primary); }
+.shift-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.shift { background: var(--bg); border-radius: 12px; padding: 14px 16px; }
+.shift .l { font-size: 10.5px; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.08em; }
+.shift .v { font-family: 'DM Serif Display', Georgia, serif; font-size: 22px; color: var(--primary); margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+.shift .arrow { font-family: 'Libre Franklin'; font-size: 18px; font-weight: 800; }
+.shift .arrow.up { color: var(--green); }
+.shift .arrow.down { color: var(--red); }
+.shift .arrow.flat { color: var(--muted); }
+.legend-row { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; padding: 12px 14px; background: var(--bg); border-radius: 10px; margin-bottom: 14px; font-size: 12px; font-weight: 500; }
+.legend-row .li-item { display: inline-flex; align-items: center; }
+.legend-row .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 7px; }
+.perq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.perq-card { background: #fff; border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 16px rgba(0,53,95,0.07); }
+.perq-card .perq-h { font-weight: 700; font-size: 14px; color: var(--primary); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.perq-card .perq-h .perq-label { flex: 1; }
+.perq-card .delta { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 12px; white-space: nowrap; }
+.perq-card .delta.up { background: rgba(63,138,106,0.18); color: var(--green); }
+.perq-card .delta.down { background: rgba(194,25,67,0.15); color: var(--red); }
+.perq-card .delta.flat { background: rgba(74,74,74,0.15); color: var(--muted); }
+.perq-card .chart-mini { height: 130px; position: relative; }
+.cloud { text-align: center; padding: 30px 20px; line-height: 2.4; }
+.cloud .tag { display: inline-block; margin: 6px 10px; padding: 6px 16px; border-radius: 999px; color: white; font-weight: 600; cursor: default; }
+.cloud .tag.dark { color: var(--text); }
+.cloud .tag:hover { transform: scale(1.1); }
+.cloud .tag .count { opacity: 0.75; font-size: 0.7em; margin-left: 6px; font-weight: 500; }
+.synth-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+.synth-stat { background: var(--card); border-radius: 14px; padding: 16px 18px; border-left: 4px solid var(--red); box-shadow: 0 4px 16px rgba(0,53,95,0.07); }
+.synth-stat .v { font-family: 'DM Serif Display', Georgia, serif; font-size: 28px; color: var(--primary); line-height: 1.1; }
+.synth-stat .l { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+.theme { background: var(--card); border-radius: 16px; padding: 26px 28px; box-shadow: 0 4px 16px rgba(0,53,95,0.07); border-top: 4px solid var(--primary); }
+.theme.alt { border-top-color: var(--red); }
+.theme.alt2 { border-top-color: var(--green); }
+.theme.alt3 { border-top-color: var(--tangerine); }
+.theme .ribbon { font-size: 11px; font-weight: 700; color: var(--red); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px; }
+.theme.alt2 .ribbon { color: var(--green); }
+.theme.alt3 .ribbon { color: var(--tangerine); }
+.theme h4 { font-family: 'DM Serif Display', Georgia, serif; font-size: 22px; font-weight: 400; color: var(--primary); margin-bottom: 14px; line-height: 1.2; }
+.theme p.analysis { font-size: 14px; margin-bottom: 16px; line-height: 1.6; }
+.theme p.analysis b { color: var(--primary); }
+.theme .stamp { background: var(--bg); border-left: 3px solid var(--red); padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; font-size: 13px; font-style: italic; line-height: 1.5; }
+.theme.alt2 .stamp { border-left-color: var(--green); }
+.theme.alt3 .stamp { border-left-color: var(--tangerine); }
+.theme .stamp .who { display: block; font-style: normal; color: var(--muted); font-size: 11px; margin-top: 5px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+.search-bar { width: 100%; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 12px; font-family: inherit; font-size: 14px; margin-bottom: 16px; background: white; }
+.search-bar:focus { outline: none; border-color: var(--primary); }
+.resp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.resp-table th { background: var(--bg); padding: 12px 10px; text-align: left; font-weight: 700; color: var(--primary); text-transform: uppercase; font-size: 10px; letter-spacing: 0.08em; cursor: pointer; }
+.resp-table th:hover { color: var(--red); }
+.resp-table td { padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.resp-table tr.row { cursor: pointer; }
+.resp-table tr.row:hover { background: rgba(0,53,95,0.04); }
+.resp-table tr.detail { display: none; background: var(--bg); }
+.resp-table tr.detail.show { display: table-row; }
+.resp-table tr.detail td { padding: 16px 20px; }
+.detail-content { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.detail-content .field { background: white; padding: 10px 14px; border-radius: 8px; }
+.detail-content .field .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; margin-bottom: 4px; }
+.detail-content .field .val { font-size: 13px; }
+.badge { display: inline-block; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+.badge-sa { background: rgba(63,138,106,0.18); color: var(--sa); }
+.badge-a { background: rgba(143,176,157,0.30); color: #4A6F5A; }
+.badge-ssa { background: rgba(255,228,122,0.45); color: #8a6d00; }
+.badge-ssd { background: rgba(242,108,76,0.18); color: #b54a2b; }
+.badge-d { background: rgba(194,25,67,0.15); color: var(--d); }
+.badge-sd { background: rgba(74,74,74,0.18); color: var(--sd); }
+footer { text-align: center; padding: 40px 20px; color: var(--primary); font-size: 13px; font-weight: 500; line-height: 1.7; }
+footer .ai-note { color: var(--muted); font-style: italic; margin-bottom: 4px; }
+@media (max-width:900px) { .kpis,.synth-stats,.shift-row,.movers-strip { grid-template-columns: repeat(2,1fr); } .grid-2,.grid-3,.perq-grid { grid-template-columns: 1fr; } .tabs { flex-direction: column; position: static; } .hero h1 { font-size: 32px; } .hero .decor { display: none; } }
+</style>
+</head>
+<body>
+<div class="hero">
+  <svg class="decor" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+    <circle cx="80" cy="80" r="74" stroke="#FFE47A" stroke-width="2" opacity="0.55"/>
+    <circle cx="80" cy="80" r="56" stroke="#FFFFFF" stroke-width="2" opacity="0.45"/>
+    <path d="M 12 80 A 68 68 0 0 1 148 80" stroke="#C21943" stroke-width="3" fill="none"/>
+    <path d="M 28 80 A 52 52 0 0 0 132 80" stroke="#FFE47A" stroke-width="3" fill="none"/>
+    <circle cx="80" cy="80" r="10" fill="#C21943"/>
+    <circle cx="80" cy="80" r="4" fill="#FFFFFF"/>
+  </svg>
+  <div class="hero-content">
+    <h1>ESU 7 Science of Reading PD</h1>
+    <p class="sub">Two-Day Professional Development · Nebraska</p>
+    <p class="meta">June 9-10, 2026 · 109 participant responses</p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="filters">
+    <div class="filter-group"><label>Day</label><select id="filterDay"><option value="all">All Days</option><option value="Day 1 (6/9)">Day 1 (June 9)</option><option value="Day 2 (6/10)">Day 2 (June 10)</option></select></div>
+    <div class="filter-group"><label>Role</label><select id="filterRole"><option value="all">All Roles</option></select></div>
+    <div class="filter-group"><label>Content Area</label><select id="filterContent"><option value="all">All Content</option></select></div>
+    <button class="btn" onclick="exportInsights()">⎘ Copy Insights</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-panel="summary">Executive Summary</button>
+    <button class="tab" data-panel="day">Day-by-Day</button>
+    <button class="tab" data-panel="role">Roles & Content</button>
+    <button class="tab" data-panel="themes">Themes & Voices</button>
+    <button class="tab" data-panel="all">All Responses</button>
+  </div>
+
+  <div class="panel active" id="panel-summary">
+    <div class="card">
+      <h3>Agreement Breakdown Across All 6 Survey Questions <span class="sub">stacked horizontal, proportion of each response</span></h3>
+      <div class="chart-wrap tall"><canvas id="chartLikertAll"></canvas></div>
+      <div class="chart-caption">End-of-bar number = <b>combined Agree + Strongly Agree %</b> for that dimension.</div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><h3>Average Score by Dimension <span class="sub">0 = Strongly Disagree, 5 = Strongly Agree</span></h3><div class="chart-wrap"><canvas id="chartAvgByQ"></canvas></div></div>
+      <div class="card"><h3>Key Insights</h3><div class="insights"><h4>What the data tells us</h4><ul id="insightsList"></ul></div></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-day">
+    <div class="movers-strip" id="moversStrip"></div>
+    <div class="grid-2" id="dayCards"></div>
+    <div class="day-synth">
+      <div class="ribbon">The Story</div>
+      <h3 class="synth-h">The Day-2 Turnaround: what shifted</h3>
+      <p class="narrative">Day 2 reframed the experience from presentation-mode into <b>collaborative, content-grouped work</b>. Peer discussion, the Lesson Internalization Protocol, and time to apply strategies to participants' own materials carried the day. The data shows the lift clearly. Engagement, best practices learned, and applicability all moved up, while facilitator scores stayed strong throughout. <b>The biggest gains landed on the dimensions most sensitive to format, namely engagement and best practices learned.</b></p>
+      <div class="shift-row" id="shiftRow"></div>
+    </div>
+    <div class="card">
+      <h3>Movement from Day 1 to Day 2 <span class="sub">avg score per question, slope view (0 to 5 scale)</span></h3>
+      <div class="chart-wrap medium"><canvas id="chartSlope"></canvas></div>
+      <div class="chart-caption">Each line is one question. Steeper upward slopes show where the Day-2 design changes had the biggest impact.</div>
+    </div>
+    <div class="card">
+      <h3>Per-Question Comparison: Day 1 vs Day 2 <span class="sub">% distribution of responses, with delta in % Agree+</span></h3>
+      <div class="legend-row" id="perqLegend"></div>
+      <div class="perq-grid" id="perqGrid"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-role">
+    <div class="grid-2">
+      <div class="card"><h3>Role Distribution</h3><div class="chart-wrap"><canvas id="chartRoles"></canvas></div></div>
+      <div class="card"><h3>Content Area Distribution</h3><div class="chart-wrap"><canvas id="chartContent"></canvas></div></div>
+    </div>
+    <div class="card"><h3>Score by Content Area <span class="sub">Relevant, Engaging, Best Practices Learned (sorted by Engaging)</span></h3><div class="chart-wrap xtall"><canvas id="chartMultiContent"></canvas></div></div>
+    <div class="card"><h3>Score by Role <span class="sub">Relevant, Engaging, Best Practices Learned (sorted by Engaging)</span></h3><div class="chart-wrap xtall"><canvas id="chartMultiRole"></canvas></div></div>
+  </div>
+
+  <div class="panel" id="panel-themes">
+    <div class="card"><h3>Theme Frequency in Open-Ended Responses <span class="sub">size = mention count across all narrative fields</span></h3><div class="cloud" id="wordCloud"></div></div>
+    <div class="synth-stats" id="synthStats"></div>
+    <div class="grid-2">
+      <div class="theme"><div class="ribbon">Theme 1 · The Universal Ask</div><h4>"Time" is the single most-requested ingredient</h4>
+        <p class="analysis">Across 109 reflections, <b>"time"</b> appeared more than any other concept, from both raving fans and skeptics. Even respondents who scored every question 5/5 added a single ask: <b>time to actually apply it.</b> This isn't a content gap; it's a structural one. The next iteration likely benefits less from adding material and more from carving out structured implementation time.</p>
+        <div class="stamp">"I just need more practice and time to look into where I can implement them into my curriculum."<span class="who">Teacher · Social Studies · Day 1</span></div>
+        <div class="stamp">"Time to think through the information and plan to implement!"<span class="who">Teacher · ELA · Day 2</span></div></div>
+      <div class="theme alt"><div class="ribbon">Theme 2 · Content-Specific Lift</div><h4>Non-ELA teachers want examples in their world</h4>
+        <p class="analysis">Teachers in <b>Science, Social Studies, Math, SPED, and high-school ELA</b> consistently affirmed the principles but asked to <b>see them live inside their content</b>. The pattern is clearest in the slight engagement dip among non-ELA respondents on Day 1 and the bounce in feedback once Day 2 introduced more cross-content connection. A library of subject-specific exemplar lessons would address this directly.</p>
+        <div class="stamp">"Appreciate examples [of] what these strategies look like in a social studies classroom."<span class="who">Teacher · Social Studies · Day 1</span></div>
+        <div class="stamp">"Examples of the knowledge applied to my specific content."<span class="who">Teacher · JH Math / HS Spanish · Day 1</span></div></div>
+      <div class="theme alt2"><div class="ribbon">Theme 3 · The Day-2 Turnaround</div><h4>Engagement is a design lever, not a personality trait</h4>
+        <p class="analysis">The single biggest shift between days came from <b>mode of delivery</b>. Day 1 ran presentation-heavy, while Day 2 was collaborative, content-grouped, and protocol-driven. Day-2 reflections explicitly call out peer discussion, the Lesson Internalization Protocol, and content-specific groupings as the difference makers. <b>The data validates that when participants get to do the work together, scores move.</b></p>
+        <div class="stamp">"Today was great because of being able to work with one another and have discussions with our peers."<span class="who">Teacher · ELA · Day 2</span></div>
+        <div class="stamp">"Much better today!! Loved the engagement and felt more applicable to me as a science teacher!"<span class="who">Teacher · Science · Day 2</span></div></div>
+      <div class="theme alt3"><div class="ribbon">Theme 4 · Signal vs. Noise</div><h4>Dissatisfaction is concentrated, not widespread</h4>
+        <p class="analysis">Of 109 respondents, <b>102 (93.6%) marked zero disagreement</b> on any question. The 11 total negative marks came from just <b>7 people, and 3 of them (all veteran ELA teachers) account for 7 of the 11</b>. Their shared message: this felt like repetition of practice they already use, and the format was presentation-heavy. That's a real signal worth honoring, but it's a <b>specific signal from a specific audience</b>, not a referendum on the PD. The design implication is differentiation for experienced ELA practitioners, not a wholesale redesign.</p>
+        <div class="stamp">"There was a ton of repetition and continuous discussion of things we know and already implement in our classrooms as professionals."<span class="who">Teacher · ELA · Day 1</span></div>
+        <div class="stamp">"Mostly we were just spoken at from a slideshow... These two days were not needed."<span class="who">Teacher · ELA · Day 2</span></div></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-all">
+    <div class="card">
+      <h3>All Responses <span class="sub">click any row for full detail, search across all fields</span></h3>
+      <input type="text" class="search-bar" id="searchBox" placeholder="Search responses (e.g., 'time', 'vocabulary', 'science', 'SPED')...">
+      <div style="overflow-x:auto;">
+        <table class="resp-table" id="respTable">
+          <thead><tr><th data-sort="day">Day</th><th data-sort="role">Role</th><th data-sort="content">Content</th><th data-sort="avg">Avg Score</th><th data-sort="engaging">Engaging</th><th data-sort="bp">Best Practices</th><th>Need to Move Forward</th></tr></thead>
+          <tbody id="respBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="ai-note">Built using generative AI. For internal use only.</div>
+  ESU 7 Science of Reading PD · June 9-10, 2026
+</footer>
+
+<script>
+const RECORDS = [{"timestamp": "6/9/2026 15:13:21", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Disagree", "best_practices": "Somewhat Disagree", "need_to_move_forward": "I don't have a specific curriculum to use. I have put together my own curriculum.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "I'm not sure that the workshop was relevant to everyone in the room.", "outstanding_question": "What am I supposed to take from this?", "hoped_not_covered": "I would have liked to talk more with people in my own content area."}, {"timestamp": "6/9/2026 15:30:58", "esu": "7", "role": "Teacher", "content": "Science", "relevant": "Agree", "applicable": "Somewhat Agree", "engaging": "Somewhat Disagree", "best_practices": "Agree", "need_to_move_forward": "More examples related to science and how to implement more in the classroom.", "facilitators_knowledgeable": "Somewhat Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Wish there was more examples and scaffolding in what we learned.", "outstanding_question": "None", "hoped_not_covered": "None"}, {"timestamp": "6/9/2026 15:32:37", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Somewhat Agree", "applicable": "Somewhat Agree", "engaging": "Disagree", "best_practices": "Disagree", "need_to_move_forward": "it would be nice to discuss more strategies", "facilitators_knowledgeable": "Somewhat Agree", "facilitators_safe_env": "Somewhat Agree", "strengths_growth": "Need more things for us to do. The afternoon got very long.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:37:04", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "Nothing", "facilitators_knowledgeable": "Somewhat Agree", "facilitators_safe_env": "Somewhat Agree", "strengths_growth": "As an English teacher, I feel like I found myself saying, \"Duh\" often.", "outstanding_question": "NONE", "hoped_not_covered": "A good teacher in language arts already does this."}, {"timestamp": "6/9/2026 15:46:20", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "practice and time to work with my materials", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Easy to understand and apply", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:48:16", "esu": "7", "role": "School Administrator", "content": "All subjects", "relevant": "Somewhat Agree", "applicable": "Somewhat Agree", "engaging": "Somewhat Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "I think there are ideas that were presented that we may know as informal practice.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Did have a lively pace which helped", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:48:18", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "NA", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Presenters allowed flexibility in timeframes.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:48:32", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "whole group vs small group work", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "great information given", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:48:36", "esu": "7", "role": "Teacher", "content": "JH Math and HS Spanish", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Agree", "need_to_move_forward": "examples of the knowledge applied to my specific content", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "The strategies should really be used together throughout the lesson.", "outstanding_question": "none at this time.", "hoped_not_covered": "none at this time."}, {"timestamp": "6/9/2026 15:48:43", "esu": "7", "role": "Instructional or Content Specific Coach", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Time to look at our specific schedules.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "I thought that the presenters were very knowledgable.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:48:46", "esu": "7", "role": "Teacher", "content": "Special Education - Behavior", "relevant": "Somewhat Agree", "applicable": "Somewhat Agree", "engaging": "Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "I am not sure, yet.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "You were VERY well prepared. Well done.", "outstanding_question": "Tomorrow's sessions will answer them.", "hoped_not_covered": "teaching vocabulary, comprehension, and writing skills."}, {"timestamp": "6/9/2026 15:48:46", "esu": "7", "role": "Teacher", "content": "special education", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "I enjoyed the video presentation.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Great pace and helpful.", "outstanding_question": "None at this time.", "hoped_not_covered": "Nothing at this time."}, {"timestamp": "6/9/2026 15:48:57", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Considering the AI trends, how can we integrate this tool into the science of reading?", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "There are lots of texts to take in but the facilitators were able to cover all the concepts.", "outstanding_question": "Considering the AI trends, how can we integrate this tool into the science of reading?", "hoped_not_covered": "AI integration to Science of Reading"}, {"timestamp": "6/9/2026 15:49:10", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "I would love to see more real examples of how to implement into a lesson.", "facilitators_knowledgeable": "Somewhat Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Show more real life examples of it in motion.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:49:29", "esu": "7", "role": "Teacher", "content": "SPED 5-8", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "How do I use this with students that are very under grade level?", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "They had lots of great information.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:49:45", "esu": "7", "role": "Teacher", "content": "Social Studies", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Appreciate examples what these strategies look like in a social studies classroom", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Not at this time", "outstanding_question": "Not at this time", "hoped_not_covered": "Not at this time"}, {"timestamp": "6/9/2026 15:49:54", "esu": "7", "role": "Teacher", "content": "Sped", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Agree", "need_to_move_forward": "More ideas on how to take these and apply to my daily plans", "facilitators_knowledgeable": "Somewhat Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Ideas and notes were helpful.", "outstanding_question": "Filling into day to day organization and set up.", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:50:02", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Are these skills best taught as whole group or small group?", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "I liked the vocabulary instruction session.", "outstanding_question": "How can I identify my low readers early? Diagnostic testing?", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:50:08", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Time", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "knowledable", "outstanding_question": "na", "hoped_not_covered": "more strategies"}, {"timestamp": "6/9/2026 15:50:43", "esu": "7", "role": "Teacher", "content": "Special Education Support ELA most but cover all too", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "I would like more teachable strategies", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "very flexible", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:51:07", "esu": "7", "role": "Instructional or Content Specific Coach", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Agree", "need_to_move_forward": "None", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Somewhat Agree", "strengths_growth": "I appreciated the collaboration opportunities.", "outstanding_question": "I would just like to see more connections and examples to other content areas.", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:51:31", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "sample lesson plan that applies to this strategy", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Great session that I can apply in my lesson plan.", "outstanding_question": "none", "hoped_not_covered": "none"}, {"timestamp": "6/9/2026 15:51:33", "esu": "7", "role": "School Administrator", "content": "All subjects", "relevant": "Agree", "applicable": "Somewhat Agree", "engaging": "Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "Continue to send staff for training.", "facilitators_knowledgeable": "Somewhat Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Resources are helpful.", "outstanding_question": "Have you developed any checklist for teachers?", "hoped_not_covered": "No"}, {"timestamp": "6/9/2026 15:51:56", "esu": "7", "role": "Title Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Agree", "need_to_move_forward": "commitment and open-mindedness from coworkers", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "I completed the Primary LETRS course years ago.", "outstanding_question": ".", "hoped_not_covered": "."}, {"timestamp": "6/9/2026 15:52:08", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "N/A", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "N/A", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:52:16", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "go to session 2", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "good groupwork", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:52:17", "esu": "7", "role": "SLP", "content": "Speech Therapy/Language/Writing", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "I would love to have even more direct strategies for implementation!", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "I liked the Lesson Internalization Protocol document", "outstanding_question": "How do we scaffold and support special education students that are far below same-age peers?", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:52:41", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Somewhat Agree", "applicable": "Somewhat Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "none", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "how this would work with SPED / very low students.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:52:41", "esu": "7", "role": "Teacher", "content": "Special Education", "relevant": "Somewhat Agree", "applicable": "Somewhat Agree", "engaging": "Somewhat Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "maybe a sped connection", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "movement was included....I needed that", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:52:43", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "Time to work and implement", "facilitators_knowledgeable": "Somewhat Agree", "facilitators_safe_env": "Somewhat Agree", "strengths_growth": "I felt like there was a ton of repetition.", "outstanding_question": "I continue to question why our district started this training at the secondary level.", "hoped_not_covered": "I really liked the opportunity to do the lesson internalization protocol."}, {"timestamp": "6/9/2026 15:52:45", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "None", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Today's session was helpful in showing how the science of reading applies in middle and high school.", "outstanding_question": "none", "hoped_not_covered": "none"}, {"timestamp": "6/9/2026 15:53:04", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "how to incorporate behaviors into this", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "very thorough and plenty of materials", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:53:16", "esu": "7", "role": "Teacher", "content": "ELL", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "I feel I need to be more intentional.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Overall, it was very informative.", "outstanding_question": "none", "hoped_not_covered": "none"}, {"timestamp": "6/9/2026 15:53:50", "esu": "7", "role": "Teacher", "content": "Social Studies", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Etymology", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Thought it went well.", "outstanding_question": "How to put this into my curriculum as often as possible.", "hoped_not_covered": "I'm good."}, {"timestamp": "6/9/2026 15:53:51", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Time to implement with my colleagues.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "na", "outstanding_question": "na", "hoped_not_covered": "na"}, {"timestamp": "6/9/2026 15:53:59", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Continued refresher of content", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Talked about a variety of strategies.", "outstanding_question": "N/A", "hoped_not_covered": "N/A"}, {"timestamp": "6/9/2026 15:54:00", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "N/A", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "N/A", "outstanding_question": "N/A", "hoped_not_covered": "N/A"}, {"timestamp": "6/9/2026 15:54:02", "esu": "7", "role": "Teacher", "content": "Science", "relevant": "Somewhat Agree", "applicable": "Somewhat Agree", "engaging": "Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "HQIM", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "na", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:54:04", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Excellent", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Excellent", "outstanding_question": "Fluency", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:54:10", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "More upper-level activities (grades 11-12)", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Needs to be a little more engaging", "outstanding_question": "Not yet", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:54:13", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Finding Complex texts to use in the classroom.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Fluency", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:54:18", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Agree", "need_to_move_forward": "I would like to know how to apply these strategies to long-form text.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "There were some good ideas, but some things were already covered in the course.", "outstanding_question": "Presenter mentioned fluency implemented in his school district that created HUGE growth.", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:54:18", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Just time to do it!", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:54:24", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Somewhat Agree", "engaging": "Somewhat Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "Strategies that are applicable to the grade level that I am actually teaching.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "I would have appreciated more activities.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:54:25", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "nothing at this time", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Great strategies to implement", "outstanding_question": "nothing at this time", "hoped_not_covered": "looking forward to tomorrow"}, {"timestamp": "6/9/2026 15:54:26", "esu": "7", "role": "Teacher", "content": "Special Education", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "N/A", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "The presenters were fantastic!", "outstanding_question": "N/A", "hoped_not_covered": "N/A"}, {"timestamp": "6/9/2026 15:54:31", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Just time to work, will dig into this more throughout the summer", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Good pace to the lessons.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:54:33", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Agree", "need_to_move_forward": "Practice doing it as a student before I try to teach them as a teacher", "facilitators_knowledgeable": "Somewhat Agree", "facilitators_safe_env": "Somewhat Agree", "strengths_growth": "Seemed knowledgeable as presenters.", "outstanding_question": "I do not have any currently.", "hoped_not_covered": "My area was covered. Thank you for today's session."}, {"timestamp": "6/9/2026 15:54:37", "esu": "7", "role": "Curriculum and Assessment", "content": "All subjects", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Time!", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "It was a chatty audience.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:54:47", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "How to find and connect the materials in HMH curriculum.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "All ok", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:54:49", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Strategies to implement ideas learned", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "They did a great job of explaining during the session.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:54:52", "esu": "7", "role": "Teacher", "content": "Social Studies", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "I just need more practice and time.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Your activities and discussion opportunities helped the info stick.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:54:58", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Somewhat Agree", "engaging": "Somewhat Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "I need an idea of schedule for an intervention class.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "I want to read the article about fluency.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:55:01", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Like all teachers, we just need more time.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "NONE", "outstanding_question": "NONE", "hoped_not_covered": "NONE"}, {"timestamp": "6/9/2026 15:55:11", "esu": "7", "role": "Teacher", "content": "Social Studies", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Just more knowledge on fluency", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "I think it was a good session", "outstanding_question": "Don't really have any questions", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:55:14", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Printable materials to use for the students", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Great job.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:55:23", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Time to think out the strategies", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "The presenters were very calm and knowledgeable.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:55:36", "esu": "7", "role": "Teacher", "content": "EL ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Agree", "need_to_move_forward": "determining level of academic text appropriate for EL students", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Knowledgeable presenters", "outstanding_question": "Are there videos of teachers using these strategies at the HS ELA level?", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:55:40", "esu": "7", "role": "Teacher", "content": "Science", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "I would like to see examples of scaffolding materials.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "I learned many things that I will be able to implement.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:55:49", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "I think both time and practice are the main things.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "I was glad to have some current practices reinforced.", "outstanding_question": "What are ways to collaborate across disciplines?", "hoped_not_covered": ""}, {"timestamp": "6/9/2026 15:56:26", "esu": "7", "role": "Instructional or Content Specific Coach", "content": "All subjects", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "time with teachers", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 14:38:02", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Disagree", "best_practices": "Somewhat Agree", "need_to_move_forward": "would have loved more ideas and time to work on our own curriculum", "facilitators_knowledgeable": "Somewhat Disagree", "facilitators_safe_env": "Disagree", "strengths_growth": "this inservice was incredibly long, drawn out and boring.", "outstanding_question": "How can you make this more worth our time?", "hoped_not_covered": "Just more strategies that were covered in the online course."}, {"timestamp": "6/10/2026 15:01:09", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Today's session was much more applicable and valuable.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Today was great because of being able to work with one another.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:19:49", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Disagree", "best_practices": "Somewhat Agree", "need_to_move_forward": "We already do a lot of this in our department.", "facilitators_knowledgeable": "Somewhat Agree", "facilitators_safe_env": "Somewhat Agree", "strengths_growth": "I really think this could have been sent to us online.", "outstanding_question": "NONE", "hoped_not_covered": "NONE"}, {"timestamp": "6/10/2026 15:23:58", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "I need to hear more on the other participants' effective practices.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "I like the concept about Describing Effective Vocabulary Instruction.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:24:09", "esu": "7", "role": "Teacher", "content": "Social Studies", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Nothing at this time", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Great information and easy to access later this fall", "outstanding_question": "None", "hoped_not_covered": "None at this time"}, {"timestamp": "6/10/2026 15:24:15", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "none", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Great", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:24:35", "esu": "7", "role": "Teacher", "content": "Social Studies", "relevant": "Somewhat Agree", "applicable": "Somewhat Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Looking at vocab words, breaking them down", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Discussing with like-working individuals was good.", "outstanding_question": "Really don't have any questions for them", "hoped_not_covered": "Nope, I'm good"}, {"timestamp": "6/10/2026 15:24:36", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "N/A", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "N/A", "outstanding_question": "N/A", "hoped_not_covered": "N/A"}, {"timestamp": "6/10/2026 15:24:37", "esu": "7", "role": "Instructional or Content Specific Coach", "content": "All subjects", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Some more specific strategies to support Multilingual Learners", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Sometimes the presentation information seemed scattered.", "outstanding_question": "Very good info! Will definitely be using and implementing!", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:24:38", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Nothing at this time / apply what I learned", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Learning new strategies to teach vocab and fluency", "outstanding_question": "How can I better implement this new learning?", "hoped_not_covered": "nothing at this time"}, {"timestamp": "6/10/2026 15:24:40", "esu": "7", "role": "Instructional or Content Specific Coach", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "None.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Loved it!", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:24:48", "esu": "7", "role": "School Administrator", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Time and thinking", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Thank you for the presentation", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:24:52", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "There was a lot of things learned that will benefit my classroom.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Today was much more engaging.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:24:55", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "I learned a lot of new things. I need time to proces", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "I looked how to have better discussion question within my classroom", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:24:59", "esu": "7", "role": "Teacher", "content": "EL ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Time...LOL", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "The presenters had a very good grasp of The Science of Reading.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:25:09", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "N/A", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "N/A", "outstanding_question": "N/A", "hoped_not_covered": "N/A"}, {"timestamp": "6/10/2026 15:25:10", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "None", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Very knowledgeable resource persons. Thank you", "outstanding_question": "None", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:25:11", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Time to work with my materials and team members.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "na", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:25:12", "esu": "7", "role": "Teacher", "content": "Science", "relevant": "Somewhat Agree", "applicable": "Somewhat Agree", "engaging": "Somewhat Agree", "best_practices": "Somewhat Agree", "need_to_move_forward": "HQIM", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "na", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:25:12", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "more strategies", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "knowledgable", "outstanding_question": "na", "hoped_not_covered": "na"}, {"timestamp": "6/10/2026 15:25:17", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Put the skills into practice", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "The writing part was very informative and useful.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:25:24", "esu": "7", "role": "Teacher", "content": "Title Teacher", "relevant": "Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "buy-in from coworkers", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": ".", "outstanding_question": ".", "hoped_not_covered": "."}, {"timestamp": "6/10/2026 15:25:30", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Nothing at this time", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Great information", "outstanding_question": "Nothing at this time", "hoped_not_covered": "I learned a lot"}, {"timestamp": "6/10/2026 15:25:30", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Time to plan and revise my lessons", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Presenters were very knowledgable and patient.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:25:33", "esu": "7", "role": "Teacher", "content": "Sped", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "All good", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Good job!", "outstanding_question": "None", "hoped_not_covered": "All good"}, {"timestamp": "6/10/2026 15:25:35", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Everything is well discussed.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Strategies are helpful.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:25:36", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "More work time with materials", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "I liked this PD", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:25:41", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "none", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "none", "outstanding_question": "none", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:25:43", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "more strategies and resources", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "I would like more strategies overall for all 8 areas", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:25:50", "esu": "7", "role": "SLP", "content": "Speech and Language in most areas", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Agree", "need_to_move_forward": "We got more materials today, but more is always good!", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Loved having more strategies and hands on activities today.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:26:00", "esu": "7", "role": "Teacher", "content": "Special Education", "relevant": "Agree", "applicable": "Agree", "engaging": "Somewhat Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "I think I have what I need!", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "You gave me SO many strategies. Thank you!!!", "outstanding_question": "None at this time", "hoped_not_covered": "None at this time."}, {"timestamp": "6/10/2026 15:26:04", "esu": "7", "role": "Teacher", "content": "Science", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Much better today!! Loved the engagement.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Don't be afraid to call out those who are talking over you.", "outstanding_question": "NA", "hoped_not_covered": "NA"}, {"timestamp": "6/10/2026 15:26:04", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Time and collaboration with others using the same materials", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Great presenters, stayed on schedule for day 2 better than day 1", "outstanding_question": "What was your favorite part about being in Nebraska???!", "hoped_not_covered": "Handouts that we could use in our classroom?"}, {"timestamp": "6/10/2026 15:26:05", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Somewhat Agree", "engaging": "Somewhat Disagree", "best_practices": "Agree", "need_to_move_forward": "N/A", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Somewhat Agree", "strengths_growth": "More applicable", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:26:09", "esu": "7", "role": "Curriculum and Assessment", "content": "All subjects", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Loved the 'create a resource for teachers' idea", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "I will take some time to unpack how each of our content areas can apply this.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:26:23", "esu": "7", "role": "Teacher", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "I need to see the vocabulary ideas put into attainable play.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Knowledgeable on content.", "outstanding_question": "NA", "hoped_not_covered": "NA"}, {"timestamp": "6/10/2026 15:26:34", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Time to prepare, a chance to practice.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "There was more sitting today and I needed to move.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:26:38", "esu": "7", "role": "Teacher", "content": "SPED", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Continued reminders to focus on High Quality Instructional Materials", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "The instructors were great!", "outstanding_question": "N/A", "hoped_not_covered": "You did great! Thank you!"}, {"timestamp": "6/10/2026 15:26:40", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Time to think through the information and plan to implement!", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "I enjoyed being able to collaborate with content specific collaborators.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:26:50", "esu": "7", "role": "School Administrator", "content": "All subjects", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Continue to get staff members trained with this information.", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "Great information on writing.", "outstanding_question": "none", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:26:56", "esu": "7", "role": "Special Education Elementary K-6 Teacher", "content": "ELA most but help in others", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "none", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "We got to talk more in our group.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:27:00", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "Just time.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "More time to discuss was great.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:27:36", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Time closer to the school year", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:27:50", "esu": "7", "role": "Teacher", "content": "Math", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Agree", "need_to_move_forward": "n/a", "facilitators_knowledgeable": "Agree", "facilitators_safe_env": "Agree", "strengths_growth": "n/a", "outstanding_question": "n/a", "hoped_not_covered": "thank you!"}, {"timestamp": "6/10/2026 15:28:02", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Time to plan and implement with students.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Smart Scaffolding ideas were shared for EL and SPED students.", "outstanding_question": "NA", "hoped_not_covered": "NA"}, {"timestamp": "6/10/2026 15:28:18", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Like always, more time to plan out what I want to do.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Have better strategies and set expectations.", "outstanding_question": "is there a curriculum that exists with all of these strategies embedded in a realistic way?", "hoped_not_covered": "REALISTIC timing of everything"}, {"timestamp": "6/10/2026 15:28:27", "esu": "7", "role": "Teacher", "content": "Science", "relevant": "Agree", "applicable": "Agree", "engaging": "Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "I need to develop scaffolding and questions for content texts.", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Strongly Agree", "strengths_growth": "Concrete examples were very helpful.", "outstanding_question": "", "hoped_not_covered": ""}, {"timestamp": "6/10/2026 15:28:30", "esu": "7", "role": "Teacher", "content": "ELA", "relevant": "Strongly Agree", "applicable": "Strongly Agree", "engaging": "Strongly Agree", "best_practices": "Strongly Agree", "need_to_move_forward": "Time", "facilitators_knowledgeable": "Strongly Agree", "facilitators_safe_env": "Disagree", "strengths_growth": "I enjoyed the interaction and application.", "outstanding_question": "Thank you for everthing.", "hoped_not_covered": ""}];
+const LIKERT = ["Strongly Disagree","Disagree","Somewhat Disagree","Somewhat Agree","Agree","Strongly Agree"];
+const LIKERT_SCORE = {"Strongly Disagree":0,"Disagree":1,"Somewhat Disagree":2,"Somewhat Agree":3,"Agree":4,"Strongly Agree":5};
+const LIKERT_COLOR = {"Strongly Agree":"#3F8A6A","Agree":"#8FB09D","Somewhat Agree":"#FFE47A","Somewhat Disagree":"#F26C4C","Disagree":"#C21943","Strongly Disagree":"#4A4A4A"};
+const Q_FIELDS = [
+  ["relevant","Relevant to my work"],
+  ["applicable","Applicable to my work"],
+  ["engaging","Session was engaging"],
+  ["best_practices","Learned valuable best practices"],
+  ["facilitators_knowledgeable","Facilitators knowledgeable"],
+  ["facilitators_safe_env","Facilitators sustained safe environment"]
+];
+const PALETTE = ["#00355F","#C21943","#3F8A6A","#FFE47A","#F26C4C","#00A5C7","#8FB09D","#DA8988","#F2CF13","#81D3EB"];
+const LIGHT_TAG = new Set(["#FFE47A","#F2CF13","#81D3EB","#FFDCC9"]);
+
+function dayOf(r){ const d=r.timestamp.split(" ")[0]; if(d.startsWith("6/9"))return"Day 1 (6/9)"; if(d.startsWith("6/10"))return"Day 2 (6/10)"; return"Other"; }
+function normRole(s){ const r=s.toLowerCase().trim(); if(r==="teacher")return"Teacher"; if(r.includes("administrator"))return"School Administrator"; if(r.includes("coach"))return"Instructional Coach"; if(r.includes("slp"))return"SLP"; if(r.includes("curriculum"))return"Curriculum & Assessment"; if(r.includes("title"))return"Title Teacher"; if(r.includes("special education"))return"Special Education"; if(r.includes("teacher"))return"Teacher"; return s; }
+function normContent(c){ const x=c.toLowerCase().trim(); if(x==="ela"||x==="el ela")return"ELA"; if(x.includes("science"))return"Science"; if(x.includes("math"))return"Math"; if(x.includes("social"))return"Social Studies"; if(x.includes("sped")||x.includes("special education")||x.includes("speech")||x.includes("title"))return"Special Ed / SLP"; if(x==="all subjects")return"All Subjects"; if(x.includes("ell"))return"ELL"; return"Other"; }
+function avgScore(r){ let s=0,n=0; Q_FIELDS.forEach(([f])=>{ if(r[f] in LIKERT_SCORE){s+=LIKERT_SCORE[r[f]];n++;}}); return n?s/n:0; }
+
+RECORDS.forEach(r=>{ r.day=dayOf(r); r.roleNorm=normRole(r.role); r.contentNorm=normContent(r.content); r.avg=avgScore(r); });
+
+let filterState={day:"all",role:"all",content:"all"};
+function getFiltered(){ return RECORDS.filter(r=>(filterState.day==="all"||r.day===filterState.day)&&(filterState.role==="all"||r.roleNorm===filterState.role)&&(filterState.content==="all"||r.contentNorm===filterState.content)); }
+
+function populateFilters(){
+  const roles=[...new Set(RECORDS.map(r=>r.roleNorm))].sort();
+  const contents=[...new Set(RECORDS.map(r=>r.contentNorm))].sort();
+  roles.forEach(r=>{ const o=document.createElement("option"); o.value=r; o.textContent=r; document.getElementById("filterRole").appendChild(o); });
+  contents.forEach(c=>{ const o=document.createElement("option"); o.value=c; o.textContent=c; document.getElementById("filterContent").appendChild(o); });
+}
+populateFilters();
+document.querySelectorAll(".filter-group select").forEach(sel=>sel.addEventListener("change",e=>{
+  if(e.target.id==="filterDay") filterState.day=e.target.value;
+  if(e.target.id==="filterRole") filterState.role=e.target.value;
+  if(e.target.id==="filterContent") filterState.content=e.target.value;
+  renderAll();
+}));
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  document.getElementById("panel-"+t.dataset.panel).classList.add("active");
+}));
+
+function renderKPIs(){
+  const data=getFiltered(); const total=data.length;
+  let pos=0,eng=0,fac=0,qn=0;
+  data.forEach(r=>{ Q_FIELDS.forEach(([f])=>{ if(r[f]==="Strongly Agree"||r[f]==="Agree")pos++; }); eng+=LIKERT_SCORE[r.engaging]??0; fac+=((LIKERT_SCORE[r.facilitators_knowledgeable]??0)+(LIKERT_SCORE[r.facilitators_safe_env]??0))/2; qn+=6; });
+  const pctPos=qn?Math.round(pos/qn*100):0;
+  const avgEng=total?(eng/total).toFixed(2):0;
+  const avgFac=total?(fac/total).toFixed(2):0;
+  const rc={}; data.forEach(r=>rc[r.roleNorm]=(rc[r.roleNorm]||0)+1);
+  const top=Object.entries(rc).sort((a,b)=>b[1]-a[1])[0]||["n/a",0];
+  const kpis=[
+    {label:"Total Responses",value:total,sub:"Filtered from "+RECORDS.length},
+    {label:"% Agree or Better",value:pctPos+"%",sub:"Across 6 questions"},
+    {label:"Engagement Score",value:avgEng,sub:"out of 5.00"},
+    {label:"Facilitator Score",value:avgFac,sub:"out of 5.00"},
+    {label:"Most Common Role",value:top[0],sub:top[1]+" responses"}
+  ];
+  document.getElementById("kpis").innerHTML=kpis.map(k=>'<div class="kpi"><div class="label">'+k.label+'</div><div class="value">'+k.value+'</div><div class="sub2">'+k.sub+'</div></div>').join("");
+}
+
+let charts={};
+function destroy(n){ if(charts[n]){charts[n].destroy(); delete charts[n];} }
+
+const posPctPlugin={ id:'posPct', afterDatasetsDraw(chart,a,opts){
+  if(chart.config._config.options.plugins.posPct?.enabled!==true) return;
+  const {ctx,data,scales}=chart;
+  ctx.save(); ctx.font='700 13px "Libre Franklin"'; ctx.fillStyle='#00355F'; ctx.textAlign='left'; ctx.textBaseline='middle';
+  data.labels.forEach((l,i)=>{ const y=scales.y.getPixelForValue(i); const x=scales.x.getPixelForValue(100)+12; ctx.fillText(opts.totals[i]+'%',x,y); });
+  ctx.restore();
+}};
+Chart.register(posPctPlugin);
+
+function renderLikertAll(){
+  destroy("likertAll");
+  const data=getFiltered();
+  const labels=Q_FIELDS.map(q=>q[1]);
+  const ds={}; LIKERT.forEach(L=>ds[L]=labels.map(()=>0));
+  data.forEach(r=>Q_FIELDS.forEach(([f],i)=>{ if(r[f] in ds) ds[r[f]][i]++; }));
+  const totals=labels.map((_,i)=>LIKERT.reduce((s,L)=>s+ds[L][i],0));
+  const order=["Strongly Agree","Agree","Somewhat Agree","Somewhat Disagree","Disagree","Strongly Disagree"];
+  const datasets=order.map(L=>({label:L,data:ds[L].map((v,i)=>totals[i]?+(v/totals[i]*100).toFixed(1):0),backgroundColor:LIKERT_COLOR[L],borderWidth:0}));
+  const posTotals=labels.map((_,i)=>totals[i]?Math.round((ds["Strongly Agree"][i]+ds["Agree"][i])/totals[i]*100):0);
+  charts.likertAll=new Chart(document.getElementById("chartLikertAll"),{
+    type:"bar",data:{labels,datasets},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{right:50}},
+      plugins:{legend:{position:"bottom"},tooltip:{callbacks:{label:c=>c.dataset.label+": "+c.raw+"%"}},posPct:{enabled:true,totals:posTotals}},
+      scales:{x:{stacked:true,max:112,ticks:{stepSize:25,callback:v=>v>100?"":v+"%"}},y:{stacked:true}}
+    }
+  });
+}
+
+function renderAvgByQ(){
+  destroy("avgQ");
+  const data=getFiltered();
+  const avgs=Q_FIELDS.map(([f])=>{let s=0,n=0;data.forEach(r=>{if(r[f] in LIKERT_SCORE){s+=LIKERT_SCORE[r[f]];n++;}});return n?+(s/n).toFixed(2):0;});
+  charts.avgQ=new Chart(document.getElementById("chartAvgByQ"),{
+    type:"bar",data:{labels:Q_FIELDS.map(q=>q[1]),datasets:[{data:avgs,backgroundColor:avgs.map(v=>v>=4.5?"#3F8A6A":v>=4?"#8FB09D":v>=3.5?"#FFE47A":"#F26C4C"),borderRadius:8}]},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>"Avg: "+c.raw+" / 5"}}},scales:{x:{min:0,max:5}}}
+  });
+}
+
+function renderInsights(){
+  const data=getFiltered();
+  const avgs=Q_FIELDS.map(([f,L])=>{let s=0,n=0;data.forEach(r=>{if(r[f] in LIKERT_SCORE){s+=LIKERT_SCORE[r[f]];n++;}});return{label:L,avg:n?s/n:0};});
+  const sorted=[...avgs].sort((a,b)=>b.avg-a.avg);
+  const hi=sorted[0], lo=sorted[sorted.length-1];
+  const dA={};
+  ["Day 1 (6/9)","Day 2 (6/10)"].forEach(d=>{const rs=data.filter(r=>r.day===d);let s=0,n=0;rs.forEach(r=>{if(r.engaging in LIKERT_SCORE){s+=LIKERT_SCORE[r.engaging];n++;}});dA[d]=n?s/n:0;});
+  let p=0,q=0;data.forEach(r=>Q_FIELDS.forEach(([f])=>{if(r[f]==="Strongly Agree"||r[f]==="Agree")p++;q++;}));
+  const NEG=new Set(["Somewhat Disagree","Disagree","Strongly Disagree"]);
+  let zero=0;data.forEach(r=>{if(Q_FIELDS.every(([f])=>!NEG.has(r[f])))zero++;});
+  const ins=[
+    'Highest-rated dimension: <b>"'+hi.label+'"</b> at '+hi.avg.toFixed(2)+'/5. Facilitator quality and content relevance were broadly affirmed.',
+    'Lowest-rated dimension: <b>"'+lo.label+'"</b> at '+lo.avg.toFixed(2)+'/5. This is the clearest growth area for the next iteration.',
+    'Engagement shifted across days: Day 1 = '+dA["Day 1 (6/9)"].toFixed(2)+' \u2192 Day 2 = '+dA["Day 2 (6/10)"].toFixed(2)+' (out of 5).',
+    '<b>'+zero+' of '+data.length+' respondents marked zero disagreement</b> on any question. Dissatisfaction is concentrated, not widespread.',
+    Math.round(p/q*100)+'% of all rating responses were positive (Agree or Strongly Agree) across '+q+' data points.'
+  ];
+  document.getElementById("insightsList").innerHTML=ins.map(i=>"<li>"+i+"</li>").join("");
+}
+
+function avgFD(data,d,f){const rs=data.filter(r=>r.day===d);let s=0,n=0;rs.forEach(r=>{if(r[f] in LIKERT_SCORE){s+=LIKERT_SCORE[r[f]];n++;}});return n?s/n:0;}
+function pctFD(data,d,f,pred){const rs=data.filter(r=>r.day===d);if(!rs.length)return 0;return rs.filter(r=>pred(r[f])).length/rs.length*100;}
+
+function renderDayPanel(){
+  const data=getFiltered();
+  const d1="Day 1 (6/9)", d2="Day 2 (6/10)";
+  const dayLabels=["Day 1 (June 9)","Day 2 (June 10)"];
+
+  const moverData=Q_FIELDS.map(([f,L])=>{
+    const p1=pctFD(data,d1,f,v=>v==="Strongly Agree"||v==="Agree");
+    const p2=pctFD(data,d2,f,v=>v==="Strongly Agree"||v==="Agree");
+    return {label:L, delta: Math.round(p2-p1), p1:Math.round(p1), p2:Math.round(p2)};
+  }).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)).slice(0,3);
+  document.getElementById("moversStrip").innerHTML=moverData.map((m,i)=>{
+    const cls=m.delta>0?"up":(m.delta<0?"down":"flat");
+    const arrow=cls==="up"?"\u2191":(cls==="down"?"\u2193":"\u2192");
+    const sign=m.delta>0?"+":"";
+    return '<div class="mover '+cls+'"><div class="rank">Biggest mover #'+(i+1)+'</div><div class="q">'+m.label+'</div><div class="d">'+sign+m.delta+' pts <span class="arrow '+cls+'">'+arrow+'</span></div><div class="ctx">'+m.p1+'% \u2192 '+m.p2+'% Agree+</div></div>';
+  }).join("");
+
+  let html="";
+  [d1,d2].forEach((d,i)=>{
+    const rs=data.filter(r=>r.day===d);
+    let s=0,n=0,eng=0,en=0;
+    rs.forEach(r=>{s+=r.avg;n++;if(r.engaging in LIKERT_SCORE){eng+=LIKERT_SCORE[r.engaging];en++;}});
+    const avg=n?(s/n).toFixed(2):"n/a";
+    const engAvg=en?(eng/en).toFixed(2):"n/a";
+    const lbl = dayLabels[i];
+    const lblParts = lbl.match(/^(Day \d) \((.*)\)$/);
+    const top = lblParts?lblParts[1]:lbl;
+    const sub = lblParts?lblParts[2]:"";
+    html+='<div class="day-card"><div class="day-num">'+top+'</div><div class="day-date">'+sub+'</div><div class="day-stats">'+
+      '<div class="stat-box"><div class="v">'+rs.length+'</div><div class="l">Responses</div></div>'+
+      '<div class="stat-box"><div class="v">'+avg+'</div><div class="l">Avg Score</div></div>'+
+      '<div class="stat-box"><div class="v">'+engAvg+'</div><div class="l">Engagement</div></div>'+
+      '<div class="stat-box"><div class="v">'+rs.filter(r=>r.avg>=4.5).length+'</div><div class="l">Top Reviewers</div></div>'+
+    '</div></div>';
+  });
+  document.getElementById("dayCards").innerHTML=html;
+
+  const shifts=[
+    {label:"Engagement avg",v1:avgFD(data,d1,"engaging"),v2:avgFD(data,d2,"engaging"),fmt:x=>x.toFixed(2)},
+    {label:"Best Practices avg",v1:avgFD(data,d1,"best_practices"),v2:avgFD(data,d2,"best_practices"),fmt:x=>x.toFixed(2)},
+    {label:"% Strongly Agree (Engaging)",v1:pctFD(data,d1,"engaging",v=>v==="Strongly Agree"),v2:pctFD(data,d2,"engaging",v=>v==="Strongly Agree"),fmt:x=>Math.round(x)+"%"},
+    {label:"% Agree+ (Engaging)",v1:pctFD(data,d1,"engaging",v=>v==="Strongly Agree"||v==="Agree"),v2:pctFD(data,d2,"engaging",v=>v==="Strongly Agree"||v==="Agree"),fmt:x=>Math.round(x)+"%"}
+  ];
+  document.getElementById("shiftRow").innerHTML=shifts.map(s=>{
+    const dlt=s.v2-s.v1; const cls=dlt>0.01?"up":(dlt<-0.01?"down":"flat");
+    const arrow=cls==="up"?"\u2191":(cls==="down"?"\u2193":"\u2192");
+    return '<div class="shift"><div class="l">'+s.label+'</div><div class="v">'+s.fmt(s.v1)+' \u2192 '+s.fmt(s.v2)+' <span class="arrow '+cls+'">'+arrow+'</span></div></div>';
+  }).join("");
+
+  destroy("slope");
+  const slopeData=Q_FIELDS.map(([f,L],i)=>({label:L,data:[+avgFD(data,d1,f).toFixed(2),+avgFD(data,d2,f).toFixed(2)],borderColor:PALETTE[i],backgroundColor:PALETTE[i],tension:0.15,fill:false,pointRadius:7,pointHoverRadius:10,borderWidth:3}));
+  charts.slope=new Chart(document.getElementById("chartSlope"),{
+    type:"line",data:{labels:dayLabels,datasets:slopeData},
+    options:{responsive:true,maintainAspectRatio:false,layout:{padding:{left:10,right:10}},
+      plugins:{legend:{position:"bottom",labels:{padding:14,boxWidth:14}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+c.raw+" / 5"}}},
+      scales:{y:{min:3.5,max:5,title:{display:true,text:"Avg Score (0 to 5)"}},x:{grid:{display:false}}}
+    }
+  });
+
+  const order=["Strongly Agree","Agree","Somewhat Agree","Somewhat Disagree","Disagree","Strongly Disagree"];
+  document.getElementById("perqLegend").innerHTML=order.map(L=>'<span class="li-item"><span class="sw" style="background:'+LIKERT_COLOR[L]+'"></span>'+L+'</span>').join("");
+
+  let perq="";
+  Q_FIELDS.forEach(([f,L],i)=>{
+    const p1=pctFD(data,d1,f,v=>v==="Strongly Agree"||v==="Agree");
+    const p2=pctFD(data,d2,f,v=>v==="Strongly Agree"||v==="Agree");
+    const dlt=Math.round(p2-p1);
+    const cls=dlt>0?"up":(dlt<0?"down":"flat");
+    const txt=dlt>0?("+"+dlt+" pts"):(dlt<0?(dlt+" pts"):"no change");
+    perq+='<div class="perq-card"><div class="perq-h"><span class="perq-label">'+L+'</span><span class="delta '+cls+'">'+txt+'</span></div><div class="chart-mini"><canvas id="perQ_'+i+'"></canvas></div></div>';
+  });
+  document.getElementById("perqGrid").innerHTML=perq;
+
+  Q_FIELDS.forEach(([f,L],i)=>{
+    destroy("perQ_"+i);
+    const ds={}; LIKERT.forEach(LK=>ds[LK]=[0,0]);
+    [d1,d2].forEach((d,di)=>{ const rs=data.filter(r=>r.day===d); rs.forEach(r=>{if(r[f] in ds) ds[r[f]][di]++;}); });
+    const tot=[d1,d2].map((d,di)=>LIKERT.reduce((s,L)=>s+ds[L][di],0));
+    const datasets=order.map(L=>({label:L,data:ds[L].map((v,di)=>tot[di]?+(v/tot[di]*100).toFixed(1):0),backgroundColor:LIKERT_COLOR[L],borderWidth:0,barThickness:22}));
+    charts["perQ_"+i]=new Chart(document.getElementById("perQ_"+i),{
+      type:"bar",data:{labels:["Day 1","Day 2"],datasets},
+      options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+": "+c.raw+"%"}}},
+        scales:{x:{stacked:true,max:100,ticks:{stepSize:25,callback:v=>v+"%",font:{size:10}}},y:{stacked:true,ticks:{font:{size:11,weight:"600"}}}}
+      }
+    });
+  });
+}
+
+function renderRolePanel(){
+  const data=getFiltered();
+  const rc={},cc={};
+  data.forEach(r=>{rc[r.roleNorm]=(rc[r.roleNorm]||0)+1;cc[r.contentNorm]=(cc[r.contentNorm]||0)+1;});
+  destroy("roles");
+  charts.roles=new Chart(document.getElementById("chartRoles"),{type:"doughnut",data:{labels:Object.keys(rc),datasets:[{data:Object.values(rc),backgroundColor:PALETTE,borderWidth:3,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"right"}}}});
+  destroy("contentC");
+  charts.contentC=new Chart(document.getElementById("chartContent"),{type:"doughnut",data:{labels:Object.keys(cc),datasets:[{data:Object.values(cc),backgroundColor:PALETTE,borderWidth:3,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"right"}}}});
+
+  function buildMulti(gk,ctxId,name){
+    destroy(name);
+    const groups=Object.keys(gk==="contentNorm"?cc:rc);
+    const metrics=[{key:"relevant",label:"Relevant",color:"#00355F"},{key:"engaging",label:"Engaging",color:"#C21943"},{key:"best_practices",label:"Best Practices",color:"#3F8A6A"}];
+    const ga=groups.map(g=>{const rs=data.filter(r=>r[gk]===g);const m={};metrics.forEach(mt=>{let s=0,n=0;rs.forEach(r=>{if(r[mt.key] in LIKERT_SCORE){s+=LIKERT_SCORE[r[mt.key]];n++;}});m[mt.key]=n?s/n:0;});return{g,count:rs.length,m};}).sort((a,b)=>b.m.engaging-a.m.engaging);
+    const labels=ga.map(x=>x.g+" (n="+x.count+")");
+    const datasets=metrics.map(mt=>({label:mt.label,data:ga.map(x=>+x.m[mt.key].toFixed(2)),backgroundColor:mt.color,borderRadius:5}));
+    charts[name]=new Chart(document.getElementById(ctxId),{type:"bar",data:{labels,datasets},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"},tooltip:{callbacks:{label:c=>c.dataset.label+": "+c.raw+" / 5"}}},scales:{x:{min:0,max:5,title:{display:true,text:"Avg Score (0 to 5)"}}}}});
+  }
+  buildMulti("contentNorm","chartMultiContent","multiContent");
+  buildMulti("roleNorm","chartMultiRole","multiRole");
+}
+
+function renderThemes(){
+  const data=getFiltered();
+  const text=data.map(r=>[r.need_to_move_forward,r.strengths_growth,r.outstanding_question,r.hoped_not_covered].join(" ").toLowerCase()).join(" ");
+  const keywords=["time","examples","strategies","practice","content area","science","social studies","ELA","SPED","special education","vocabulary","fluency","writing","scaffolding","engagement","engaging","collaboration","lesson plan","AI","novel","high school","elementary","curriculum","discussion","resources","movement","videos","HQIM","multilingual","follow-up","intervention"];
+  const counts={};
+  keywords.forEach(k=>{const re=new RegExp("\\b"+k.toLowerCase().replace(/[-\/\\^$*+?.()|[\]{}]/g,'\\$&')+"\\b","g");const m=text.match(re);counts[k]=m?m.length:0;});
+  const items=Object.entries(counts).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  const max=items.length?items[0][1]:1;
+  document.getElementById("wordCloud").innerHTML=items.map((it,i)=>{const sz=14+(it[1]/max)*30;const c=PALETTE[i%PALETTE.length];const dk=LIGHT_TAG.has(c)?" dark":"";return '<span class="tag'+dk+'" style="font-size:'+Math.round(sz)+'px;background:linear-gradient(135deg,'+c+','+c+'cc);">'+it[0]+'<span class="count">'+it[1]+'</span></span>';}).join("");
+  const NEG=new Set(["Somewhat Disagree","Disagree","Strongly Disagree"]);
+  let zero=0,totalNeg=0;
+  const np=data.map(r=>{const nc=Q_FIELDS.reduce((a,[f])=>a+(NEG.has(r[f])?1:0),0);if(nc===0)zero++;totalNeg+=nc;return nc;});
+  const top3=data.map((r,i)=>({r,n:np[i]})).sort((a,b)=>b.n-a.n).slice(0,3);
+  const top3sum=top3.reduce((a,b)=>a+b.n,0);
+  function dayE(d){const rs=data.filter(r=>r.day===d);let s=0,n=0;rs.forEach(r=>{if(r.engaging in LIKERT_SCORE){s+=LIKERT_SCORE[r.engaging];n++;}});return n?(s/n).toFixed(2):"n/a";}
+  const engNeg=data.filter(r=>NEG.has(r.engaging)).length;
+  document.getElementById("synthStats").innerHTML=[
+    {v:zero+" of "+data.length,l:"respondents marked zero disagreement on any question"},
+    {v:top3sum+" of "+totalNeg,l:"negative marks came from just 3 respondents (all ELA)"},
+    {v:engNeg+" of "+totalNeg,l:"negative marks landed on the engagement question (the design lever)"},
+    {v:dayE("Day 1 (6/9)")+" \u2192 "+dayE("Day 2 (6/10)"),l:"avg engagement Day 1 to Day 2 (out of 5)"}
+  ].map(s=>'<div class="synth-stat"><div class="v">'+s.v+'</div><div class="l">'+s.l+'</div></div>').join("");
+}
+
+function esc(s){return(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+
+let sortField="day",sortDir=1;
+function renderTable(){
+  const search=document.getElementById("searchBox").value.toLowerCase();
+  let data=getFiltered();
+  if(search) data=data.filter(r=>Object.values(r).some(v=>String(v).toLowerCase().includes(search)));
+  const cmp={day:(a,b)=>a.day.localeCompare(b.day),role:(a,b)=>a.roleNorm.localeCompare(b.roleNorm),content:(a,b)=>a.contentNorm.localeCompare(b.contentNorm),avg:(a,b)=>a.avg-b.avg,engaging:(a,b)=>(LIKERT_SCORE[a.engaging]||0)-(LIKERT_SCORE[b.engaging]||0),bp:(a,b)=>(LIKERT_SCORE[a.best_practices]||0)-(LIKERT_SCORE[b.best_practices]||0)};
+  if(cmp[sortField]) data.sort((a,b)=>sortDir*cmp[sortField](a,b));
+  const badge=v=>{const m={"Strongly Agree":"sa","Agree":"a","Somewhat Agree":"ssa","Somewhat Disagree":"ssd","Disagree":"d","Strongly Disagree":"sd"};return '<span class="badge badge-'+(m[v]||"a")+'">'+(v||"n/a")+'</span>';};
+  let html="";
+  data.forEach(r=>{
+    const ds=r.day.split(" ")[0]; const dp=(r.day.match(/\(.*\)/)||[""])[0];
+    const nt=(r.need_to_move_forward||"").slice(0,80)+((r.need_to_move_forward||"").length>80?"\u2026":"");
+    html+='<tr class="row"><td>'+ds+' <small style="color:#999">'+dp+'</small></td><td>'+esc(r.roleNorm)+'</td><td>'+esc(r.contentNorm)+'</td><td><b>'+r.avg.toFixed(2)+'</b></td><td>'+badge(r.engaging)+'</td><td>'+badge(r.best_practices)+'</td><td>'+esc(nt)+'</td></tr>'+
+    '<tr class="detail"><td colspan="7"><div class="detail-content">'+
+      '<div class="field"><div class="lbl">Original Role</div><div class="val">'+esc(r.role)+'</div></div>'+
+      '<div class="field"><div class="lbl">Original Content</div><div class="val">'+esc(r.content)+'</div></div>'+
+      '<div class="field"><div class="lbl">Relevant</div><div class="val">'+badge(r.relevant)+'</div></div>'+
+      '<div class="field"><div class="lbl">Applicable</div><div class="val">'+badge(r.applicable)+'</div></div>'+
+      '<div class="field"><div class="lbl">Facilitators Knowledgeable</div><div class="val">'+badge(r.facilitators_knowledgeable)+'</div></div>'+
+      '<div class="field"><div class="lbl">Facilitators Safe Env</div><div class="val">'+badge(r.facilitators_safe_env)+'</div></div>'+
+      '<div class="field" style="grid-column:1/-1"><div class="lbl">Need to Move Forward</div><div class="val">'+(esc(r.need_to_move_forward)||"<i style=\"color:#999\">n/a</i>")+'</div></div>'+
+      '<div class="field" style="grid-column:1/-1"><div class="lbl">Strengths & Areas for Growth</div><div class="val">'+(esc(r.strengths_growth)||"<i style=\"color:#999\">n/a</i>")+'</div></div>'+
+      '<div class="field" style="grid-column:1/-1"><div class="lbl">Outstanding Question</div><div class="val">'+(esc(r.outstanding_question)||"<i style=\"color:#999\">n/a</i>")+'</div></div>'+
+      '<div class="field" style="grid-column:1/-1"><div class="lbl">Hoped to Learn (not covered)</div><div class="val">'+(esc(r.hoped_not_covered)||"<i style=\"color:#999\">n/a</i>")+'</div></div>'+
+    '</div></td></tr>';
+  });
+  document.getElementById("respBody").innerHTML=html||'<tr><td colspan="7" style="text-align:center;padding:30px;color:#888">No responses match the current filters.</td></tr>';
+  document.querySelectorAll(".resp-table tr.row").forEach(row=>row.addEventListener("click",()=>{const n=row.nextElementSibling;if(n&&n.classList.contains("detail"))n.classList.toggle("show");}));
+}
+document.querySelectorAll(".resp-table th[data-sort]").forEach(th=>th.addEventListener("click",()=>{const f=th.dataset.sort;if(sortField===f)sortDir*=-1;else{sortField=f;sortDir=1;}renderTable();}));
+document.getElementById("searchBox").addEventListener("input",renderTable);
+
+function renderAll(){renderKPIs();renderLikertAll();renderAvgByQ();renderInsights();renderDayPanel();renderRolePanel();renderThemes();renderTable();}
+renderAll();
+
+function exportInsights(){
+  const data=getFiltered();
+  const ins=Array.from(document.querySelectorAll("#insightsList li")).map(li=>"\u2022 "+li.textContent).join("\n");
+  const txt="ESU 7 Science of Reading PD: Insights Summary\nGenerated "+new Date().toLocaleString()+"\nFilter: Day="+filterState.day+", Role="+filterState.role+", Content="+filterState.content+"\nResponses: "+data.length+"\n\nKEY INSIGHTS\n"+ins;
+  navigator.clipboard.writeText(txt).then(()=>alert("\u2705 Insights copied to clipboard!"),()=>alert("Could not copy"));
+}
+window.exportInsights=exportInsights;
+</script>
+</body></html>
